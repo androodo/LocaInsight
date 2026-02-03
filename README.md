@@ -7,7 +7,7 @@
 **LocaInsight** is a travel exploration app that merges **OpenAI GPT-3.5** with the **Google Maps JavaScript API** to provide personalized travel recommendations and itineraries.
 
 ## Features
-- **AI-Driven Recommendations:** Uses GPT-3.5 to generate tailored suggestions based on user input and preferences.
+- **AI-Driven Recommendations:** Uses GPT-4.0 to generate tailored suggestions based on user input and preferences.
 - **Interactive Map:** Displays recommended locations with markers on a Google Map.
 - **Dynamic Centering:** Automatically centers the map on the first recommended location.
 - **Data Validation:** Robust server-side validation for recommendations and user inputs.
