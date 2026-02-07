@@ -1,0 +1,22 @@
+# SAM Configuration for LocaInsight
+# This file configures AWS SAM CLI for deployment
+
+version = 0.1
+
+[default]
+[default.global.parameters]
+stack_name = "locainsight-api"
+
+[default.build.parameters]
+cached = true
+parallel = true
+
+[default.deploy.parameters]
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true
+region = "us-east-1"
+parameter_overrides = [
+    "OpenAIAPIKey=your-openai-key-here",
+    "GoogleMapsAPIKey=your-google-maps-key-here"
+]
+

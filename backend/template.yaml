@@ -1,0 +1,173 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: LocaInsight API - Serverless deployment with Lambda and API Gateway
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 512
+    Runtime: nodejs18.x
+    Environment:
+      Variables:
+        OPENAI_API_KEY: !Ref OpenAIAPIKey
+        GOOGLE_MAPS_API_KEY: !Ref GoogleMapsAPIKey
+        USE_DYNAMODB: 'true'
+        AWS_REGION: !Ref AWS::Region
+        DYNAMODB_CACHE_TABLE: !Ref CacheTable
+
+Resources:
+  # DynamoDB Cache Table
+  CacheTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: LocaInsightCache
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: cacheKey
+          AttributeType: S
+      KeySchema:
+        - AttributeName: cacheKey
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  # Lambda Function: Create Itinerary
+  CreateItineraryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: LocaInsight-CreateItinerary
+      CodeUri: lambda/
+      Handler: getItinerary.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CacheTable
+      Events:
+        CreateItinerary:
+          Type: Api
+          Properties:
+            Path: /api/create-itinerary
+            Method: post
+            RestApiId: !Ref LocaInsightApi
+
+  # Lambda Function: Get Nearby Places
+  GetNearbyPlacesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: LocaInsight-GetNearbyPlaces
+      CodeUri: lambda/
+      Handler: getNearbyPlaces.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CacheTable
+      Events:
+        GetNearbyPlaces:
+          Type: Api
+          Properties:
+            Path: /api/nearby-places
+            Method: get
+            RestApiId: !Ref LocaInsightApi
+
+  # API Gateway REST API
+  LocaInsightApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: LocaInsightAPI
+      StageName: prod
+      Cors:
+        AllowMethods: "'GET,POST,OPTIONS'"
+        AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key'"
+        AllowOrigin: "'*'"
+      DefinitionBody:
+        swagger: '2.0'
+        info:
+          title: LocaInsight API
+          version: '1.0'
+        paths:
+          /api/create-itinerary:
+            post:
+              summary: Create personalized travel itinerary
+              consumes:
+                - application/json
+              produces:
+                - application/json
+              parameters:
+                - in: body
+                  name: body
+                  schema:
+                    type: object
+                    required:
+                      - destination
+                      - dates
+                      - interests
+                    properties:
+                      destination:
+                        type: string
+                      dates:
+                        type: object
+                        properties:
+                          start:
+                            type: string
+                          end:
+                            type: string
+                      interests:
+                        type: array
+                        items:
+                          type: string
+                      budget:
+                        type: string
+              responses:
+                '200':
+                  description: Success
+                '400':
+                  description: Bad Request
+                '500':
+                  description: Internal Server Error
+          /api/nearby-places:
+            get:
+              summary: Get nearby places
+              produces:
+                - application/json
+              parameters:
+                - name: lat
+                  in: query
+                  required: true
+                  type: number
+                - name: lng
+                  in: query
+                  required: true
+                  type: number
+                - name: radius
+                  in: query
+                  required: true
+                  type: integer
+                - name: type
+                  in: query
+                  required: false
+                  type: string
+              responses:
+                '200':
+                  description: Success
+                '400':
+                  description: Bad Request
+                '500':
+                  description: Internal Server Error
+
+Parameters:
+  OpenAIAPIKey:
+    Type: String
+    Description: OpenAI API Key
+    NoEcho: true
+  GoogleMapsAPIKey:
+    Type: String
+    Description: Google Maps API Key
+    NoEcho: true
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway endpoint URL
+    Value: !Sub 'https://${LocaInsightApi}.execute-api.${AWS::Region}.amazonaws.com/prod'
+  CacheTableName:
+    Description: DynamoDB Cache Table Name
+    Value: !Ref CacheTable
+

@@ -1,0 +1,13 @@
+{
+  "name": "locainsight-lambda",
+  "version": "1.0.0",
+  "description": "AWS Lambda functions for LocaInsight",
+  "main": "index.js",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.490.0",
+    "@aws-sdk/lib-dynamodb": "^3.490.0",
+    "axios": "^1.3.5",
+    "openai": "^3.2.1"
+  }
+}
+
